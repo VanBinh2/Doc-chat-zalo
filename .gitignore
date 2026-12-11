@@ -1,0 +1,51 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Android
+.gradle/
+.idea/
+**/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Node.js
+node_modules/
+.next/
+dist/
+
+# API Keys and credentials
+.env
+.env.*
+!.env.example
+google-services.json
+*serviceAccount*.json
+credentials.json
+config.json
+settings.json
+*.pem
+*.key
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and cache
+*.log
+.cache/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Archives
+*.zip
+*.rar
