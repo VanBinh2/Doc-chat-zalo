@@ -573,14 +573,21 @@ class MainWindow(QMainWindow):
         dlg = SetupWizardDialog(self, self.ctx, self._run_bg, self.refresh_all_views)
         dlg.exec()
 
+    
     def apply_theme(self) -> None:
         theme = str(self.ctx.settings_repo.get("theme_mode", "system"))
         apply_application_theme(QApplication.instance(), theme)
+
         self.quick_theme.blockSignals(True)
-        self.quick_theme.setCurrentIndex(max(0, self.quick_theme.findData(theme)))
+        self.quick_theme.setCurrentIndex(
+            max(0, self.quick_theme.findData(theme))
+        )
         self.quick_theme.blockSignals(False)
+
+        # Cập nhật giao diện an toàn
         for widget in self.findChildren(QWidget):
-            widget.update()
+            QWidget.update(widget)
+
 
     def _quick_theme_changed(self, index: int) -> None:
         mode = self.quick_theme.itemData(index)
