@@ -1,25 +1,48 @@
+
+# ==========================================
+# Smart Voucher AI V7.0 RC6 Release Edition
+# ==========================================
+
 # Python
 .venv/
 venv/
+env/
 __pycache__/
 *.pyc
 *.pyo
+*.pyd
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# PyInstaller
+# Keep .spec files for GitHub Actions
 
 # Android
 .gradle/
 .idea/
+.kotlin/
 **/build/
 local.properties
 *.apk
 *.aab
 *.jks
 *.keystore
+release-signing.properties
+keystore.properties
+signing.properties
 
 # Node.js
 node_modules/
 .next/
-dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # API Keys and credentials
 .env
@@ -30,22 +53,59 @@ google-services.json
 credentials.json
 config.json
 settings.json
+secrets.json
+.firebaserc
+vault.dat
+.vault_salt
 *.pem
 *.key
+*.pfx
+*.p12
 
-# Local database
+# Local database and user data
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+/data/
+/windows/data/
+backups/
 
 # Logs and cache
+logs/
 *.log
 .cache/
+temp/
+tmp/
 
-# Windows
+# Windows installers and binaries
 Thumbs.db
 Desktop.ini
+*.exe
+*.msi
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.appinstaller
+
+# IDE and editors
+.vscode/
+*.swp
+*.swo
+*.bak
+
+# macOS
+.DS_Store
 
 # Archives
 *.zip
 *.rar
+*.7z
+*.tar
+*.tar.gz

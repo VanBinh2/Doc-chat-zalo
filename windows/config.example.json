@@ -1,0 +1,56 @@
+{
+  "app": {
+    "version": "7.0.0",
+    "edition": "Full Edition",
+    "mode": "offline",
+    "setupCompleted": false,
+    "language": "vi",
+    "theme": "system",
+    "firstRunAt": ""
+  },
+  "gemini": {
+    "enabled": true,
+    "model": "gemini-2.5-flash-lite",
+    "dailyLimit": 30,
+    "maxTokens": 512,
+    "temperature": 0.1,
+    "timeoutSeconds": 20,
+    "lastTestStatus": "not_tested",
+    "lastLatencyMs": 0
+  },
+  "firebase": {
+    "enabled": false,
+    "projectId": "",
+    "webApiKey": "",
+    "appId": "",
+    "authDomain": "",
+    "email": "",
+    "deviceName": "Windows-PC",
+    "autoSync": true,
+    "syncIntervalMinutes": 15,
+    "lastSyncAt": ""
+  },
+  "ocr": {
+    "enabled": true,
+    "tesseractPath": "",
+    "languages": [
+      "vie",
+      "eng"
+    ]
+  },
+  "defaults": {
+    "needs": "Tôi muốn mua giày sneaker nam dưới 1 triệu đồng, dầu gội Clear dưới 150 nghìn đồng và áo thun nam giảm giá từ 30% trở lên.",
+    "keywords": [
+      "giày",
+      "dép",
+      "sneaker",
+      "sandal",
+      "dầu gội",
+      "chăm sóc tóc",
+      "quần áo",
+      "áo thun",
+      "áo khoác",
+      "quần jean"
+    ]
+  }
+}

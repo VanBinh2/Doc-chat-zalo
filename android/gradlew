@@ -1,0 +1,26 @@
+#!/usr/bin/env sh
+set -eu
+APP_HOME=$(cd "$(dirname "$0")" && pwd)
+WRAPPER_JAR="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+if [ ! -f "$WRAPPER_JAR" ]; then
+    echo "[Smart Voucher AI] gradle-wrapper.jar chưa tồn tại. Đang tải Gradle 8.9 chính thức và kiểm tra SHA-256..."
+    TMP_DIR="${TMPDIR:-/tmp}/smartvoucher-gradle"
+    mkdir -p "$TMP_DIR"
+    ZIP_FILE="$TMP_DIR/gradle-8.9-bin.zip"
+    if [ ! -d "$TMP_DIR/gradle-8.9" ]; then
+        curl -fsSL "https://services.gradle.org/distributions/gradle-8.9-bin.zip" -o "$ZIP_FILE"
+        EXPECTED=$(curl -fsSL "https://services.gradle.org/distributions/gradle-8.9-bin.zip.sha256" | tr -d '[:space:]')
+        ACTUAL=$(sha256sum "$ZIP_FILE" | awk '{print $1}')
+        if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "Checksum mismatch! Expected $EXPECTED, got $ACTUAL" >&2
+            exit 1
+        fi
+        unzip -q -o "$ZIP_FILE" -d "$TMP_DIR"
+        rm -f "$ZIP_FILE"
+    fi
+    "$TMP_DIR/gradle-8.9/bin/gradle" -p "$APP_HOME" wrapper --gradle-version 8.9
+fi
+
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" ${DEFAULT_JVM_OPTS:-} ${JAVA_OPTS:-} ${GRADLE_OPTS:-} \
+    -classpath "$WRAPPER_JAR" org.gradle.wrapper.GradleWrapperMain "$@"

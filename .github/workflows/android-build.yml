@@ -1,0 +1,65 @@
+name: Android Build & Test
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+    paths: ["android/**", ".github/workflows/android-build.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["android/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK 35
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 35 & Build Tools
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
+
+      - name: Verify Gradle Wrapper Checksum
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+
+      - name: Setup Gradle 8.9 cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run Android Unit Tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Run Android Gradle Lint
+        working-directory: android
+        run: ./gradlew lintDebug --no-daemon
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../SmartVoucherAI_V7.0_Android.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartVoucherAI_V7.0_Android_APK
+          path: SmartVoucherAI_V7.0_Android.apk
+          retention-days: 14

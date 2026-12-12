@@ -1,2 +1,164 @@
 rules_version = '2';
-service cloud.firestore { match /databases/{database}/documents { match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; } } }
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function hasNoSecretFields() {
+      return !request.resource.data.keys().hasAny([
+        'api_key',
+        'gemini_api_key',
+        'password',
+        'firebase_password',
+        'refresh_token',
+        'firebase_refresh_token',
+        'id_token',
+        'firebase_id_token',
+        'private_key',
+        'access_token'
+      ]);
+    }
+
+    // Chặn tuyệt đối truy cập mặc định bên ngoài phạm vi users/{uid}
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Chỉ chủ tài khoản UID mới được đọc/ghi dữ liệu của chính mình
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && hasNoSecretFields()
+        && request.resource.data.keys().size() <= 15;
+      allow delete: if isOwner(uid);
+
+      match /groups/{groupId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 25
+          && request.resource.data.zalo_name is string
+          && request.resource.data.zalo_name.size() > 0
+          && request.resource.data.zalo_name.size() <= 200;
+      }
+
+      match /preferences/{preferenceId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 25
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 200;
+      }
+
+      match /vouchers/{voucherId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 30
+          && request.resource.data.product_name is string
+          && request.resource.data.product_name.size() <= 300;
+      }
+
+      match /favorites/{voucherId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 10
+          && request.resource.data.voucherHash is string;
+      }
+
+      match /devices/{deviceId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 12
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceName is string;
+      }
+
+      match /settings/{settingId} {
+        allow read, delete: if isOwner(uid);
+        // Tuyệt đối không cho phép lưu khóa bí mật hoặc mật khẩu lên Firestore
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 25;
+      }
+
+      match /usage/{dateId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 10;
+      }
+
+      // Tương thích ngược đọc/xóa cho cấu trúc V5 cũ
+      match /deals/{dealId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if false;
+      }
+
+      // === V7.0 Full Edition Subcollections ===
+      match /wishlist/{itemId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 20
+          && request.resource.data.product_name is string
+          && request.resource.data.product_name.size() > 0
+          && request.resource.data.product_name.size() <= 200;
+      }
+
+      match /price_history/{entryId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 20
+          && request.resource.data.canonical_key is string
+          && request.resource.data.canonical_key.size() > 0
+          && request.resource.data.sale_price is int
+          && request.resource.data.sale_price > 0;
+      }
+
+      match /reminders/{reminderId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 20
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.trigger_at is string;
+      }
+
+      match /budgets/{budgetId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 15
+          && request.resource.data.category is string
+          && request.resource.data.monthly_limit is int
+          && request.resource.data.monthly_limit >= 0;
+      }
+
+      match /tombstones/{tombstoneId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 8
+          && request.resource.data.entity_type is string
+          && request.resource.data.entity_id is string
+          && request.resource.data.deleted_at is string;
+      }
+
+      match /shopping_preferences/{prefId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasNoSecretFields()
+          && request.resource.data.keys().size() <= 25;
+      }
+    }
+  }
+}

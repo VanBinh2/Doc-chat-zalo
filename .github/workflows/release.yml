@@ -1,0 +1,99 @@
+name: RC6 Release Build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build signed APK
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SV_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          SV_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SV_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          chmod +x gradlew
+          echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          test -n "$KEYSTORE_B64" || { echo 'Configure Android signing secrets first'; exit 1; }
+          export SV_KEYSTORE="$RUNNER_TEMP/sv.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$SV_KEYSTORE"
+          trap 'rm -f "$SV_KEYSTORE"' EXIT
+          ./gradlew testDebugUnitTest lintDebug assembleRelease --no-daemon
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk ../SmartVoucherAI.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: SmartVoucherAI.apk
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test and package
+        working-directory: windows
+        run: |
+          python -m pip install -r requirements-lock.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --windowed --onefile --name SmartVoucherAI-Windows --collect-submodules winrt main.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\setup.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          powershell -ExecutionPolicy Bypass -File msix\build_msix.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Sign MSIX
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          if (!$env:PFX_BASE64) { throw 'Configure Windows signing secrets first' }
+          $pfx = Join-Path $env:RUNNER_TEMP 'sv.pfx'
+          try {
+            [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:PFX_BASE64))
+            $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse | Where-Object FullName -Match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
+            & $sign.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD windows/dist/SmartVoucherAI_V7_Windows.msix
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally { Remove-Item $pfx -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            windows/dist/SmartVoucherAI_Setup.exe
+            windows/dist/SmartVoucherAI_V7_Windows.msix
+          if-no-files-found: error
+  publish:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum *.exe *.msix *.apk > SHA256SUMS.txt
+          gh release create v7.0.1 *.exe *.msix *.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'Smart Voucher AI RC6' --notes 'Kiểm thử cài đặt và Notification Listener trước khi công bố.'

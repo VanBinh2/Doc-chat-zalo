@@ -1,3 +1,0 @@
-plugins { id 'com.android.application' }
-android { namespace 'com.smartvoucher.ai'; compileSdk 35; defaultConfig { applicationId 'com.smartvoucherai.v5'; minSdk 26; targetSdk 35; versionCode 5; versionName '5.0' } }
-dependencies { implementation 'com.google.mlkit:text-recognition:16.0.1' }
