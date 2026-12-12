@@ -321,3 +321,24 @@ class AppContext:
         self.db._init_schema()
         self.config_manager.reset_defaults()
         self.sync_config_file()
+
+    def close(self) -> None:
+        """Dừng listener nền và đóng toàn bộ file log handler trước khi thoát hoặc dọn dẹp."""
+        try:
+            self.listener.stop()
+            th = getattr(self.listener, "_thread", None)
+            if th is not None and th.is_alive():
+                th.join(timeout=1.5)
+        except Exception:
+            pass
+        logger = getattr(self, "file_logger", None)
+        if logger is not None:
+            for handler in list(logger.handlers):
+                try:
+                    handler.flush()
+                except Exception:
+                    pass
+                try:
+                    logger.removeHandler(handler)
+                finally:
+                    handler.close()

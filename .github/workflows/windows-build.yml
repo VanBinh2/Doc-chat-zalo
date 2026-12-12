@@ -25,45 +25,60 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: windows/requirements-lock.txt
 
-      - name: Install Windows dependencies (Python 3.12)
+      - name: Install Windows dependencies in isolated venv (Python 3.12)
         working-directory: windows
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-lock.txt
-          python -m pip check
+          python -m venv .venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip setuptools wheel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Verify PySide6 & WinRT packages
         working-directory: windows
         run: |
-          python -c "from PySide6 import QtCore, QtGui, QtWidgets; print('PySide6 OK:', QtCore.__version__)"
+          .\.venv\Scripts\python.exe -c "from PySide6 import QtCore, QtGui, QtWidgets; import keyring, PIL, pytesseract, winotify, PyInstaller, winrt.windows.ui.notifications.management, winrt.windows.ui.notifications, winrt.windows.applicationmodel, winrt.windows.foundation, winrt.windows.foundation.collections; print('PySide6 & WinRT OK:', QtCore.__version__)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Check Python syntax
         working-directory: windows
-        run: python -m compileall -q app main.py tests
+        run: |
+          .\.venv\Scripts\python.exe -m compileall -q app main.py tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Run Python Unit & Integration Tests
         working-directory: windows
-        run: python -m unittest discover -s tests -p "test_*.py" -v
+        run: |
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Build Windows EXE (PyInstaller)
         working-directory: windows
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onefile --name "SmartVoucherAI-Windows" --paths "." main.py
-          copy dist\SmartVoucherAI-Windows.exe ..\SmartVoucherAI_V7.0_Windows.exe
+          .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --windowed --onefile --name "SmartVoucherAI-Windows" --paths "." --add-data "config.example.json;." --collect-submodules winrt --hidden-import keyring.backends.Windows main.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item dist\SmartVoucherAI-Windows.exe ..\SmartVoucherAI_V7.0_Windows.exe -Force
 
       - name: Build MSIX Package (if Windows SDK available)
         working-directory: windows
-        run: powershell -ExecutionPolicy Bypass -File msix\build_msix.ps1
+        run: |
+          powershell -ExecutionPolicy Bypass -File msix\build_msix.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Upload Windows EXE Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SmartVoucherAI_V7.0_Windows_EXE
           path: SmartVoucherAI_V7.0_Windows.exe
+          if-no-files-found: error
           retention-days: 14
 
-      - name: Upload Windows MSIX Artifact (if built)
+      - name: Upload Windows MSIX Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SmartVoucherAI_V7.0_Windows_MSIX

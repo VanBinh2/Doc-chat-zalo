@@ -87,6 +87,7 @@ class SmartVoucherV7FullEditionTests(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
+        self.ctx.close()
         # Đóng các file log thuộc thư mục tạm trước khi xóa trên Windows.
         root = Path(self.tmp.name).resolve()
         loggers = [logging.getLogger()]
@@ -280,7 +281,10 @@ class SmartVoucherV7FullEditionTests(unittest.TestCase):
 
         # Khôi phục sau restart (tạo AppContext mới trên cùng data_dir)
         restarted = AppContext(data_dir=self.data_dir)
-        self.assertEqual(restarted.reminder_service.restore_pending_count(), 1)
+        try:
+            self.assertEqual(restarted.reminder_service.restore_pending_count(), 1)
+        finally:
+            restarted.close()
 
         # Kiểm tra kích hoạt đúng 1 lần duy nhất
         fired: list[str] = []
@@ -509,6 +513,9 @@ class SmartVoucherV7FullEditionTests(unittest.TestCase):
         ctx4 = AppContext(data_dir=Path(self.tmp.name) / "csv_import")
         self.assertEqual(ctx4.voucher_repo.import_csv(csv_file), 1)
         self.assertEqual(ctx4.voucher_repo.import_json(v_json), 1)
+        ctx2.close()
+        ctx3.close()
+        ctx4.close()
 
     def test_10_two_way_tombstone_sync_prevents_resurrection_and_bounded_retry(self) -> None:
         # Thiết lập môi trường Firebase mock trên 2 thiết bị A và B cùng UID
@@ -583,6 +590,7 @@ class SmartVoucherV7FullEditionTests(unittest.TestCase):
 
         self.assertEqual(len(ctx_b.voucher_repo.query()), 0)
         self.assertNotIn("hash-samba-1", cloud_store.get("vouchers", {}))
+        ctx_b.close()
 
         # Kiểm tra giới hạn số lần retry cho sync_queue
         self.ctx.sync_queue_repo.enqueue("wishlist", "w-fail", "UPSERT", {"id": "w-fail"})

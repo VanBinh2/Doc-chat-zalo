@@ -24,6 +24,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -494,7 +495,36 @@ class VoucherRepository(
                     }
                     throw IllegalStateException("GitHub API HTTP ${resp.code}")
                 }
-                val info = V7Engines.parseGitHubRelease(raw, currentVersion)
+                var info = V7Engines.parseGitHubRelease(raw, currentVersion)
+                val apkName = info.apkAssetName
+                if (info.expectedSha256 == null && apkName != null) {
+                    val assets = JSONObject(raw).optJSONArray("assets")
+                    var sumsUrl: String? = null
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val a = assets.getJSONObject(i)
+                            val aName = a.optString("name")
+                            if (aName.contains("sha256", ignoreCase = true) && aName.endsWith(".txt", ignoreCase = true)) {
+                                sumsUrl = a.optString("browser_download_url").takeIf { it.isNotBlank() }
+                                break
+                            }
+                        }
+                    }
+                    if (sumsUrl != null) {
+                        runCatching {
+                            val sumsReq = Request.Builder().url(sumsUrl).addHeader("User-Agent", "SmartVoucherAI-Android/7.0").get().build()
+                            httpClient.newCall(sumsReq).execute().use { sResp ->
+                                if (sResp.isSuccessful) {
+                                    val sumsText = sResp.body?.string().orEmpty()
+                                    val m = Regex("([0-9a-fA-F]{64})\\s+\\*?${Regex.escape(apkName)}").find(sumsText)
+                                    if (m != null) {
+                                        info = info.copy(expectedSha256 = m.groupValues[1].lowercase(Locale.ROOT))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 storage.updateSettings {
                     it.copy(
                         lastUpdateCheckAt = Instant.now().toString(),

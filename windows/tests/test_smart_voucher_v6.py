@@ -61,6 +61,7 @@ class SmartVoucherV6Tests(unittest.TestCase):
             self.ctx.pref_repo.upsert(p)
 
     def tearDown(self) -> None:
+        self.ctx.close()
         # Đóng các file log thuộc thư mục tạm trước khi xóa trên Windows.
         root = Path(self.tmp.name).resolve()
         loggers = [logging.getLogger()]

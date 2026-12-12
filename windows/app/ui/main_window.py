@@ -2413,5 +2413,5 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.tray.hide()
-        self.ctx.listener.stop()
+        self.ctx.close()
         super().closeEvent(event)

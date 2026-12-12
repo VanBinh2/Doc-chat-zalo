@@ -107,11 +107,15 @@ object V7Engines {
         var cleaned = rawName.trim()
         cleaned = cleaned.replace(Regex("https?://\\S+"), " ")
         cleaned = cleaned.replace(
-            Regex("(?i)\\b(flash\\s*sale|săn\\s*sale|san\\s*sale|deal\\s*hot|giá\\s*sốc|gia\\s*soc|chỉ\\s*còn|chi\\s*con|giảm\\s*giá|giam\\s*gia|ưu\\s*đãi|uu\\s*dai|mã\\s*[A-Z0-9_-]{3,}|voucher|freeship|hot|sale|deal)\\b"),
+            Regex("(?<![\\p{L}\\p{N}])(?i:mã|ma|code)\\s*[:\\-]?\\s*[A-Z0-9_-]{3,}(?![\\p{L}\\p{N}])"),
+            " "
+        )
+        cleaned = cleaned.replace(
+            Regex("(?iu)(?<![\\p{L}\\p{N}])(flash\\s*sale|săn\\s*sale|san\\s*sale|deal\\s*hot|giá\\s*sốc|gia\\s*soc|chỉ\\s*còn|chi\\s*con|giảm\\s*giá|giam\\s*gia|ưu\\s*đãi|uu\\s*dai|giảm|giam|còn|con|giá|gia|voucher|freeship|hot|sale|deal)(?![\\p{L}\\p{N}])"),
             " "
         )
         cleaned = cleaned.replace(Regex("\\d+(?:[.,]\\d+)?\\s*%"), " ")
-        cleaned = cleaned.replace(Regex("\\d+(?:[.,]\\d{3})*(?:\\s*(?:k|tr|trieu|triệu|đ|d|vnd|vnđ))\\b", RegexOption.IGNORE_CASE), " ")
+        cleaned = cleaned.replace(Regex("\\d+(?:[.,]\\d{3})*(?:\\s*(?:k|tr|trieu|triệu|đ|d|vnd|vnđ))(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE), " ")
         cleaned = cleaned.replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
         val display = cleaned.ifBlank { rawName.trim().take(70) }.take(80)
 

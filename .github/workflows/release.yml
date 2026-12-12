@@ -1,8 +1,11 @@
 name: RC6 Release Build
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -11,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
       - name: Setup Android SDK
         shell: bash
         run: |
@@ -60,6 +63,7 @@ jobs:
           fi
 
           "$SDKMANAGER" --version
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
           if ! sdk_ready; then
@@ -67,7 +71,6 @@ jobs:
             exit 1
           fi
           echo "Android SDK setup completed successfully"
-
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build signed APK
         working-directory: android
@@ -79,38 +82,57 @@ jobs:
         run: |
           set -e
           chmod +x gradlew
-          echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
-          test -n "$KEYSTORE_B64" || { echo 'Configure Android signing secrets first'; exit 1; }
+          echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+          test -n "$KEYSTORE_B64" || { echo "Configure ANDROID_KEYSTORE_BASE64 secret first"; exit 1; }
+          test -n "$SV_STORE_PASSWORD" || { echo "Configure ANDROID_STORE_PASSWORD secret first"; exit 1; }
+          test -n "$SV_KEY_ALIAS" || { echo "Configure ANDROID_KEY_ALIAS secret first"; exit 1; }
+          test -n "$SV_KEY_PASSWORD" || { echo "Configure ANDROID_KEY_PASSWORD secret first"; exit 1; }
           export SV_KEYSTORE="$RUNNER_TEMP/sv.jks"
           echo "$KEYSTORE_B64" | base64 -d > "$SV_KEYSTORE"
           trap 'rm -f "$SV_KEYSTORE"' EXIT
           ./gradlew testDebugUnitTest lintDebug assembleRelease --no-daemon
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk ../SmartVoucherAI.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android
           path: SmartVoucherAI.apk
           if-no-files-found: error
+
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: windows/requirements-lock.txt
       - name: Test and package
         working-directory: windows
         run: |
-          python -m pip install -r requirements-lock.txt
+          python -m venv .venv
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m unittest discover -s tests -v
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip setuptools wheel
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -m PyInstaller --noconfirm --clean --windowed --onefile --name SmartVoucherAI-Windows --collect-submodules winrt main.py
+          .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m compileall -q app main.py tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --windowed --onefile --name SmartVoucherAI-Windows --paths "." --add-data "config.example.json;." --collect-submodules winrt --hidden-import keyring.backends.Windows main.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           choco install innosetup -y --no-progress
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\setup.iss
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source } else { throw "ISCC.exe not found" }
+          }
+          & $iscc installer\setup.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           powershell -ExecutionPolicy Bypass -File msix\build_msix.ps1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -119,14 +141,23 @@ jobs:
           PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
           PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
-          if (!$env:PFX_BASE64) { throw 'Configure Windows signing secrets first' }
-          $pfx = Join-Path $env:RUNNER_TEMP 'sv.pfx'
+          if (!$env:PFX_BASE64) { throw "Configure WINDOWS_PFX_BASE64 secret first" }
+          if (!$env:PFX_PASSWORD) { throw "Configure WINDOWS_PFX_PASSWORD secret first" }
+          $pfx = Join-Path $env:RUNNER_TEMP "sv.pfx"
           try {
-            [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:PFX_BASE64))
-            $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse | Where-Object FullName -Match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+            $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse |
+              Where-Object FullName -Match "\\x64\\" |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1
+            if (!$sign) { throw "signtool.exe not found" }
             & $sign.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD windows/dist/SmartVoucherAI_V7_Windows.msix
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          } finally { Remove-Item $pfx -ErrorAction SilentlyContinue }
+            $sig = Get-AuthenticodeSignature "windows/dist/SmartVoucherAI_V7_Windows.msix"
+            if (!$sig.SignerCertificate) { throw "MSIX signature verification failed: no SignerCertificate" }
+          } finally {
+            Remove-Item $pfx -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -134,6 +165,7 @@ jobs:
             windows/dist/SmartVoucherAI_Setup.exe
             windows/dist/SmartVoucherAI_V7_Windows.msix
           if-no-files-found: error
+
   publish:
     needs: [android, windows]
     runs-on: ubuntu-latest
@@ -144,10 +176,29 @@ jobs:
         with:
           path: release
           merge-multiple: true
-      - name: Create draft release
+      - name: Create or update draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -e
           cd release
-          sha256sum *.exe *.msix *.apk > SHA256SUMS.txt
-          gh release create v7.0.1 *.exe *.msix *.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'Smart Voucher AI RC6' --notes 'Kiểm thử cài đặt và Notification Listener trước khi công bố.'
+          for f in SmartVoucherAI.apk SmartVoucherAI_Setup.exe SmartVoucherAI_V7_Windows.msix; do
+            test -s "$f" || { echo "::error::Missing release artifact $f"; ls -la; exit 1; }
+          done
+          sha256sum SmartVoucherAI.apk SmartVoucherAI_Setup.exe SmartVoucherAI_V7_Windows.msix > SHA256SUMS.txt
+
+          TAG="v7.0.1"
+          TITLE="Smart Voucher AI RC6"
+          NOTES="Kiểm thử cài đặt và Notification Listener trước khi công bố."
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+            if [ "$IS_DRAFT" != "true" ]; then
+              echo "::error::Release $TAG already exists and is published (not a draft). Refusing to overwrite published release."
+              exit 1
+            fi
+            gh release upload "$TAG" SmartVoucherAI.apk SmartVoucherAI_Setup.exe SmartVoucherAI_V7_Windows.msix SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" SmartVoucherAI.apk SmartVoucherAI_Setup.exe SmartVoucherAI_V7_Windows.msix SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$TITLE" --notes "$NOTES"
+          fi

@@ -30,6 +30,8 @@ echo [2/3] Dong goi SmartVoucherAI-Windows.exe (V7.0) bang PyInstaller...
     --name "SmartVoucherAI-Windows" ^
     --paths "." ^
     --add-data "config.example.json;." ^
+    --collect-submodules winrt ^
+    --hidden-import keyring.backends.Windows ^
     main.py
 
 if errorlevel 1 (

@@ -13,7 +13,9 @@ class V7FullEditionTest {
     fun testCanonicalizationVariantAndPriceSummary() {
         val (k1, d1) = V7Engines.canonicalizeProductName("Flash sale Dầu gội Clear Men 630g chỉ còn 119k mã CLR119", "Clear")
         val (k2, _) = V7Engines.canonicalizeProductName("Dầu gội Clear Men 630g giảm 40% còn 125k", "Clear")
+        val (k3, _) = V7Engines.canonicalizeProductName("Ưu đãi giá sốc Dầu gội Clear Men 630g 119.000đ", "Clear")
         assertEquals(k1, k2)
+        assertEquals(k1, k3)
         assertTrue(d1.contains("Clear", ignoreCase = true))
         assertEquals("630g", V7Engines.extractVariant("Dầu gội Clear Men 630g"))
 
