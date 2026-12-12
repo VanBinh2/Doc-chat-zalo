@@ -111,7 +111,7 @@ object V7Engines {
             " "
         )
         cleaned = cleaned.replace(
-            Regex("(?i)(?<![\\p{L}\\p{N}])(flash\\s*sale|săn\\s*sale|san\\s*sale|deal\\s*hot|giá\\s*sốc|gia\\s*soc|chỉ\\s*còn|chi\\s*con|giảm\\s*giá|giam\\s*gia|ưu\\s*đãi|uu\\s*dai|giảm|giam|còn|con|giá|gia|voucher|freeship|hot|sale|deal)(?![\\p{L}\\p{N}])"),
+            Regex("(?iu)(?<![\\p{L}\\p{N}])(flash\\s*sale|săn\\s*sale|san\\s*sale|deal\\s*hot|giá\\s*sốc|gia\\s*soc|chỉ\\s*còn|chi\\s*con|giảm\\s*giá|giam\\s*gia|ưu\\s*đãi|uu\\s*dai|giảm|giam|còn|con|giá|gia|voucher|freeship|hot|sale|deal)(?![\\p{L}\\p{N}])"),
             " "
         )
         cleaned = cleaned.replace(Regex("\\d+(?:[.,]\\d+)?\\s*%"), " ")
