@@ -16,9 +16,20 @@ jobs:
         shell: bash
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          command -v sdkmanager
-          sdkmanager --version
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"      - uses: gradle/actions/setup-gradle@v4
+
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found"
+            ls -la "$ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+          "$SDKMANAGER" --version
+
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"    - uses: gradle/actions/setup-gradle@v4
       - name: Test and build signed APK
         working-directory: android
         env:

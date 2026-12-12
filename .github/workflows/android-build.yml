@@ -31,9 +31,24 @@ jobs:
         shell: bash
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          command -v sdkmanager
-          sdkmanager --version
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found"
+            ls -la "$ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+
+          echo "SDKMANAGER=$SDKMANAGER"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+          "$SDKMANAGER" --version
+
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+          echo "Android SDK setup completed successfully"
 
       - name: Verify Gradle Wrapper Checksum
         working-directory: android
@@ -66,3 +81,4 @@ jobs:
           name: SmartVoucherAI_V7.0_Android_APK
           path: SmartVoucherAI_V7.0_Android.apk
           retention-days: 14
+          if-no-files-found: error
