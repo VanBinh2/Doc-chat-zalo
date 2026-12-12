@@ -20,11 +20,15 @@ class V7FullEditionTest {
         val points = listOf(
             PriceHistoryEntity(
                 id = "p1", canonicalKey = k1, productName = "Clear Men 630g", brand = "Clear",
-                category = "Chăm sóc tóc", platform = "Shopee", salePrice = 149_000L, recordedAt = "2026-12-01T10:00:00Z"
+                category = "Chăm sóc tóc", platform = "Shopee", variant = "630g",
+                originalPrice = null, salePrice = 149_000L, discountPercent = null,
+                voucherCode = null, sourceVoucherId = null, recordedAt = "2026-12-01T10:00:00Z"
             ),
             PriceHistoryEntity(
                 id = "p2", canonicalKey = k1, productName = "Clear Men 630g", brand = "Clear",
-                category = "Chăm sóc tóc", platform = "Lazada", salePrice = 119_000L, recordedAt = "2026-12-10T10:00:00Z"
+                category = "Chăm sóc tóc", platform = "Lazada", variant = "630g",
+                originalPrice = null, salePrice = 119_000L, discountPercent = null,
+                voucherCode = null, sourceVoucherId = null, recordedAt = "2026-12-10T10:00:00Z"
             )
         )
         val summary = V7Engines.summarizePriceGroups(points).first()
@@ -46,6 +50,8 @@ class V7FullEditionTest {
             category = "Giày dép",
             targetPrice = 700_000L,
             maxPrice = 950_000L,
+            preferredPlatform = null,
+            notes = "",
             createdAt = "2026-12-01T00:00:00Z",
             updatedAt = "2026-12-01T00:00:00Z"
         )
@@ -54,8 +60,8 @@ class V7FullEditionTest {
             originalPrice = 1_400_000L, salePrice = 649_000L, discountPercent = 54,
             voucherCode = "RUN54", platform = "Shopee", productUrl = "https://shopee.vn/run",
             receivedAt = "2026-12-11T09:00:00Z", expiryDate = null, sourceGroupId = "g1",
-            sourceGroupName = "Săn Sale", matchScore = 0.9f, analysisMethod = "OFFLINE",
-            confidence = 0.9f, reason = "Match", rawMessage = "Runfalcon 649k", contentHash = "h1",
+            sourceGroupName = "Săn Sale", matchScore = 0.9, analysisMethod = "OFFLINE",
+            confidence = 0.9, reason = "Match", rawMessage = "Runfalcon 649k", contentHash = "h1",
             updatedAt = "2026-12-11T09:00:00Z"
         )
         val hit = V7Engines.matchWishlistItem(wish, voucher, avgHistoryPrice = 850_000L, minHistoryPrice = 720_000L, dropAlertPercent = 10)
@@ -93,11 +99,11 @@ class V7FullEditionTest {
             originalPrice = 1_500_000L, salePrice = 750_000L, discountPercent = 50,
             voucherCode = "ADI50", platform = "Shopee", productUrl = null,
             receivedAt = "2026-12-11T09:00:00Z", expiryDate = null, sourceGroupId = "g1",
-            sourceGroupName = "Sale", matchScore = 0.70f, analysisMethod = "OFFLINE",
-            confidence = 0.8f, reason = "OK", rawMessage = "Duramo", contentHash = "c1",
+            sourceGroupName = "Sale", matchScore = 0.70, analysisMethod = "OFFLINE",
+            confidence = 0.8, reason = "OK", rawMessage = "Duramo", contentHash = "c1",
             updatedAt = "2026-12-11T09:00:00Z"
         )
-        val v2 = v1.copy(id = "v2", productName = "Áo thun Basic", category = "Quần áo", brand = "Routine", matchScore = 0.82f, contentHash = "c2")
+        val v2 = v1.copy(id = "v2", productName = "Áo thun Basic", category = "Quần áo", brand = "Routine", matchScore = 0.82, contentHash = "c2")
         val events = listOf(
             AiLearningEventEntity(
                 id = "e1", voucherId = "v1", canonicalKey = "adidas-duramo",
@@ -126,8 +132,8 @@ class V7FullEditionTest {
             originalPrice = 2_400_000L, salePrice = 1_190_000L, discountPercent = 50,
             voucherCode = "NIKE119", platform = "Shopee", productUrl = null,
             receivedAt = "2026-12-11T09:00:00Z", expiryDate = null, sourceGroupId = "g1",
-            sourceGroupName = "Sale", matchScore = 0.9f, analysisMethod = "OFFLINE",
-            confidence = 0.9f, reason = "OK", rawMessage = "Nike", contentHash = "c1",
+            sourceGroupName = "Sale", matchScore = 0.9, analysisMethod = "OFFLINE",
+            confidence = 0.9, reason = "OK", rawMessage = "Nike", contentHash = "c1",
             updatedAt = "2026-12-11T09:00:00Z"
         )
         val answer = V7Engines.answerShoppingAssistantOffline("giày Nike", listOf(v), emptyList(), emptyList(), emptyList())
