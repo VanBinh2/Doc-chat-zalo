@@ -18,5 +18,5 @@ winrt-Windows.Foundation==4!10.0.28000.2957
 winrt-Windows.Foundation.Collections==4!10.0.28000.2957
 winotify==1.1.0
 pyinstaller==6.22.3
-pyinstaller-hooks-contrib==2026.1
+pyinstaller-hooks-contrib>=2026.7
 typing_extensions==4.15.0

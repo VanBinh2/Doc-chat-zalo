@@ -12,8 +12,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Android SDK
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          command -v sdkmanager
+          sdkmanager --version
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"      - uses: gradle/actions/setup-gradle@v4
       - name: Test and build signed APK
         working-directory: android
         env:
@@ -25,7 +30,6 @@ jobs:
           set -e
           chmod +x gradlew
           echo '498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           test -n "$KEYSTORE_B64" || { echo 'Configure Android signing secrets first'; exit 1; }
           export SV_KEYSTORE="$RUNNER_TEMP/sv.jks"
           echo "$KEYSTORE_B64" | base64 -d > "$SV_KEYSTORE"

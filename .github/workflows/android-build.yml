@@ -1,3 +1,4 @@
+
 name: Android Build & Test
 
 on:
@@ -27,10 +28,12 @@ jobs:
           java-version: "17"
 
       - name: Setup Android SDK 35
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK Platform 35 & Build Tools
-        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          command -v sdkmanager
+          sdkmanager --version
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Verify Gradle Wrapper Checksum
         working-directory: android
