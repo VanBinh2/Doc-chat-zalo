@@ -40,6 +40,11 @@ from app.utils.text_utils import parse_natural_preference
 
 class SmartVoucherV61SetupAndResilienceTests(unittest.TestCase):
     def setUp(self) -> None:
+        # Không khởi chạy Windows Toast thật trong bộ kiểm thử lõi.
+        for target in ("dispatch_windows_toast", "_dispatch_windows_alert_toast"):
+            mock_toast = patch(f"app.services.app_context.{target}")
+            mock_toast.start()
+            self.addCleanup(mock_toast.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.tmp.name) / "data"
         self.ctx = AppContext(data_dir=self.data_dir)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import sqlite3
 import sys
 import tempfile
@@ -42,6 +43,11 @@ class _DummyHttpResp(io.BytesIO):
 
 class SmartVoucherV7FullEditionTests(unittest.TestCase):
     def setUp(self) -> None:
+        # Không khởi chạy Windows Toast thật trong bộ kiểm thử lõi.
+        for target in ("dispatch_windows_toast", "_dispatch_windows_alert_toast"):
+            mock_toast = patch(f"app.services.app_context.{target}")
+            mock_toast.start()
+            self.addCleanup(mock_toast.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.tmp.name) / "data"
         self.ctx = AppContext(data_dir=self.data_dir)
@@ -81,7 +87,21 @@ class SmartVoucherV7FullEditionTests(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
+        # Đóng các file log thuộc thư mục tạm trước khi xóa trên Windows.
+        root = Path(self.tmp.name).resolve()
+        loggers = [logging.getLogger()]
+        loggers.extend(
+            logger for logger in logging.Logger.manager.loggerDict.values()
+            if isinstance(logger, logging.Logger)
+        )
+        for logger in loggers:
+            for handler in list(logger.handlers):
+                if isinstance(handler, logging.FileHandler):
+                    if Path(handler.baseFilename).resolve().is_relative_to(root):
+                        logger.removeHandler(handler)
+                        handler.close()
         self.tmp.cleanup()
+
 
     def test_01_v6_to_v7_migration_creates_backup_and_preserves_data(self) -> None:
         v6_dir = Path(self.tmp.name) / "v6_upgrade"

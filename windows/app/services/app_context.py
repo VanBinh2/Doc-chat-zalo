@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import hashlib
 import os
 import shutil
 from logging.handlers import RotatingFileHandler
@@ -63,12 +64,14 @@ class _SecretSanitizingFilter(logging.Filter):
 
 
 def _setup_file_logger(logs_dir: Path) -> logging.Logger:
-    logger = logging.getLogger("SmartVoucherAI")
+    log_path = (logs_dir / "app.log").resolve()
+    logger_id = hashlib.sha256(os.path.normcase(str(log_path)).encode("utf-8")).hexdigest()
+    logger = logging.getLogger(f"SmartVoucherAI.{logger_id}")
+    logger.propagate = False
     if logger.handlers:
         return logger
     logger.setLevel(logging.INFO)
-    log_path = logs_dir / "app.log"
-    handler = RotatingFileHandler(log_path, maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8")
+    handler = RotatingFileHandler(log_path, maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8", delay=True)
     handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
     handler.addFilter(_SecretSanitizingFilter())
     logger.addHandler(handler)
