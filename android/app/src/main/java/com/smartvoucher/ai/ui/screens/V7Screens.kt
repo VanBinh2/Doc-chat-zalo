@@ -538,7 +538,7 @@ fun UpdateManagerScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                                 Text("Mở GitHub")
                             }
                             if (rel.apkAssetUrl != null) {
-                                Button(onClick = { viewModel.downloadAndVerifyApk(rel) }, modifier = Modifier.weight(1f)) {
+                                Button(onClick = { viewModel.downloadAndVerifyUpdateApk(rel) }, modifier = Modifier.weight(1f)) {
                                     Text("Tải & Kiểm SHA-256")
                                 }
                             }

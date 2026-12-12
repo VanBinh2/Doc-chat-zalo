@@ -206,7 +206,7 @@ class ZaloNotificationListener : NotificationListenerService() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun showSmartNotification(voucher: VoucherEntity, sound: Boolean, vibrate: Boolean, originalIntent: PendingIntent?) {
+    private suspend fun showSmartNotification(voucher: VoucherEntity, sound: Boolean, vibrate: Boolean, originalIntent: PendingIntent?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED

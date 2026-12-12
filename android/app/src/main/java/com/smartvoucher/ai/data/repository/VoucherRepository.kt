@@ -609,7 +609,8 @@ class VoucherRepository(
         root.optJSONArray("groups")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                val zn = o.optString("zaloName").ifBlank { continue }
+                val zn = o.optString("zaloName")
+                if (zn.isBlank()) continue
                 db.groupDao().upsert(
                     ZaloGroupEntity(
                         id = o.optString("id").ifBlank { "grp-${UUID.randomUUID().toString().take(8)}" },
@@ -628,7 +629,8 @@ class VoucherRepository(
         root.optJSONArray("vouchers")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                val pn = o.optString("productName").ifBlank { continue }
+                val pn = o.optString("productName")
+                if (pn.isBlank()) continue
                 val hash = o.optString("contentHash").ifBlank { TextAndFilterEngine.sha256("$pn|$i") }
                 db.voucherDao().upsert(
                     VoucherEntity(
@@ -661,7 +663,8 @@ class VoucherRepository(
         root.optJSONArray("wishlist")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                val pn = o.optString("productName").ifBlank { continue }
+                val pn = o.optString("productName")
+                if (pn.isBlank()) continue
                 db.wishlistDao().upsert(
                     WishlistItemEntity(
                         id = o.optString("id").ifBlank { "wsh-${UUID.randomUUID().toString().take(8)}" },
