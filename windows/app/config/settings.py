@@ -6,6 +6,7 @@ import json
 import os
 import platform
 import shutil
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -124,7 +125,10 @@ FORBIDDEN_CONFIG_KEYS = frozenset({
 
 
 def get_base_dir() -> Path:
-    """Trả về thư mục gốc của phần windows/."""
+    """Trả về thư mục gốc của phần windows/ (hỗ trợ cả bản đóng gói PyInstaller)."""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if getattr(sys, "frozen", False) and meipass:
+        return Path(meipass)
     return Path(__file__).resolve().parents[2]
 
 

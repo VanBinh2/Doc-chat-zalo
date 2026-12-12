@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## [7.0.1] – Smart Voucher AI V7.0 RC6 – CI & Release Packaging Fix
+
+### Sửa lỗi Android
+- **Chuẩn hóa tên sản phẩm (`V7Engines.kt`)**: Sửa regex trong `canonicalizeProductName()` dùng biên Unicode `(?<![\p{L}\p{N}])` / `(?![\p{L}\p{N}])` và bổ sung loại bỏ các từ khuyến mãi tiếng Việt (`giảm`, `giam`, `còn`, `con`, `giá`, `gia`, `ưu đãi`, `mã ...`) cùng hậu tố tiền tệ `đ`/`vnđ`, khắc phục lỗi không khớp khóa chuẩn hóa trong `V7FullEditionTest.testCanonicalizationVariantAndPriceSummary`.
+- **FileProvider cho APK cập nhật (`file_paths.xml`)**: Bổ sung `<cache-path name="apk_updates_cache" path="updates/" />` để `UpdateManagerScreen` mở trình cài đặt cho tệp APK đã xác minh SHA-256 trong `cacheDir/updates/`.
+- **Kiểm tra cập nhật (`VoucherRepository.kt`)**: Bổ sung fallback đọc asset `SHA256SUMS.txt` từ GitHub Release nếu `assets[].digest` không có sẵn, vẫn giữ nguyên cơ chế từ chối cài đặt nếu thiếu SHA-256.
+- **Unit Test (`V7FullEditionTest.kt`)**: Bổ sung kiểm thử chuẩn hóa cụm từ khuyến mãi và giá `119.000đ` (tổng số assertion tăng, không xóa test cũ).
+
+### Sửa lỗi Windows, MSIX & PyInstaller
+- **MSIX Manifest (`windows/msix/AppxManifest.xml`)**: Sắp xếp lại thứ tự phần tử trong `<Capabilities>` đúng chuẩn XSD `AppxManifestTypes.xsd` (`<Capability>` -> `<uap3:Capability Name="userNotificationListener" />` -> `<rescap:Capability Name="runFullTrust" />`).
+- **MSIX Build Script (`windows/msix/build_msix.ps1`)**: Dọn dẹp thư mục tạm `dist\msix_stage` trong khối `finally` và xác minh tệp `.msix` đầu ra có dung lượng > 0 byte.
+- **Vòng đời Logger & AppContext (`app_context.py`, `main_window.py`, test suite)**: Bổ sung `AppContext.close()` để dừng `WindowsNotificationListenerService` và đóng sạch `RotatingFileHandler` trên `data/logs/app.log`; gọi `close()` trong `MainWindow.closeEvent()` và tất cả các bộ test (`test_smart_voucher_v6.py`, `test_v6_1_setup_and_resilience.py`, `test_v7_full_edition.py`) tránh lỗi khóa file `WinError 32`.
+- **PyInstaller & Đường dẫn đóng gói (`settings.py`, `build.bat`, `requirements-lock.txt`)**: Hỗ trợ `sys._MEIPASS` trong `get_base_dir()`, bổ sung `--collect-submodules winrt` và `--hidden-import keyring.backends.Windows`, đồng thời khóa rõ `winrt-Windows.Storage.Streams==4!10.0.28000.2957` trong `requirements-lock.txt`.
+- **Dọn dẹp thư mục trùng lặp**: Xóa 4 tệp trùng lặp bị commit nhầm dưới `windows/windows/` từ commit `5706cb2`.
+
+### Sửa lỗi GitHub Actions (`.github/workflows/`)
+- **`windows-build.yml` & `release.yml`**: Tạo môi trường ảo `.venv` riêng biệt cho Python 3.12 trên runner Windows để tránh xung đột với các công cụ cài sẵn (`pipx`/global site-packages), kiểm tra `$LASTEXITCODE` sau từng lệnh, bổ sung đầy đủ cờ PyInstaller và kiểm tra chữ ký MSIX.
+- **`android-build.yml` & `release.yml`**: Bổ sung `yes | "$SDKMANAGER" --licenses >/dev/null || true` khi cần cài đặt gói Android SDK 35, xác minh đủ 4 Android signing secrets và `apksigner verify --verbose`.
+- **`release.yml` (`publish`)**: Kiểm tra đầy đủ 3 file (`SmartVoucherAI.apk`, `SmartVoucherAI_Setup.exe`, `SmartVoucherAI_V7_Windows.msix`) trước khi tạo `SHA256SUMS.txt` và xử lý an toàn trường hợp tag hoặc Draft Release `v7.0.1` đã tồn tại (không tự động publish khi chưa được xác nhận).
+
+---
+
 ## [7.0.0] – Smart Voucher AI V7.0 – Full Edition
 
 ### Nâng cấp tích lũy & Bảo toàn dữ liệu

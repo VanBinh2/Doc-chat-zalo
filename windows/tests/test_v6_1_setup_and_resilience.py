@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import importlib.util
 import json
 import logging
 import sqlite3
@@ -14,7 +15,8 @@ import unittest
 import urllib.error
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 WINDOWS_DIR = Path(__file__).resolve().parents[1]
 if str(WINDOWS_DIR) not in sys.path:
@@ -61,6 +63,7 @@ class SmartVoucherV61SetupAndResilienceTests(unittest.TestCase):
             self.ctx.pref_repo.upsert(p)
 
     def tearDown(self) -> None:
+        self.ctx.close()
         # Đóng các file log thuộc thư mục tạm trước khi xóa trên Windows.
         root = Path(self.tmp.name).resolve()
         loggers = [logging.getLogger()]
@@ -421,10 +424,16 @@ class SmartVoucherV61SetupAndResilienceTests(unittest.TestCase):
         self.assertEqual(relocated_ctx.settings_repo.get("theme_mode"), "system")
         self.assertEqual(relocated_ctx.settings_repo.get("daily_ai_limit"), 30)
         self.assertTrue(any(g.id == "grp-keep" for g in relocated_ctx.group_repo.list_all()))
+        relocated_ctx.close()
 
         # Kịch bản 16: SecurityService báo SecurityStorageError rõ ràng khi cả Keyring & DPAPI thất bại
         sec = SecurityService(self.data_dir)
-        with patch("keyring.set_password", side_effect=RuntimeError("Keyring blocked")), patch.object(
+        keyring_ctx = (
+            patch("keyring.set_password", side_effect=RuntimeError("Keyring blocked"))
+            if importlib.util.find_spec("keyring") is not None
+            else patch.dict("sys.modules", {"keyring": SimpleNamespace(set_password=MagicMock(side_effect=RuntimeError("Keyring blocked")))})
+        )
+        with keyring_ctx, patch.object(
             sec, "_save_vault", side_effect=SecurityStorageError("DPAPI blocked")
         ) as save_vault:
             with self.assertRaises(SecurityStorageError):
