@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from contextlib import closing
 import sys
@@ -55,6 +56,19 @@ class SmartVoucherV6Tests(unittest.TestCase):
             self.ctx.pref_repo.upsert(p)
 
     def tearDown(self) -> None:
+        # Đóng các file log thuộc thư mục tạm trước khi xóa trên Windows.
+        root = Path(self.tmp.name).resolve()
+        loggers = [logging.getLogger()]
+        loggers.extend(
+            logger for logger in logging.Logger.manager.loggerDict.values()
+            if isinstance(logger, logging.Logger)
+        )
+        for logger in loggers:
+            for handler in list(logger.handlers):
+                if isinstance(handler, logging.FileHandler):
+                    if Path(handler.baseFilename).resolve().is_relative_to(root):
+                        logger.removeHandler(handler)
+                        handler.close()
         self.tmp.cleanup()
 
     def test_01_group_recognition_and_untracked_group(self) -> None:

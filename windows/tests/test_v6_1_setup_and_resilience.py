@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
+import logging
 import sqlite3
 from contextlib import closing
 import sys
@@ -55,6 +56,19 @@ class SmartVoucherV61SetupAndResilienceTests(unittest.TestCase):
             self.ctx.pref_repo.upsert(p)
 
     def tearDown(self) -> None:
+        # Đóng các file log thuộc thư mục tạm trước khi xóa trên Windows.
+        root = Path(self.tmp.name).resolve()
+        loggers = [logging.getLogger()]
+        loggers.extend(
+            logger for logger in logging.Logger.manager.loggerDict.values()
+            if isinstance(logger, logging.Logger)
+        )
+        for logger in loggers:
+            for handler in list(logger.handlers):
+                if isinstance(handler, logging.FileHandler):
+                    if Path(handler.baseFilename).resolve().is_relative_to(root):
+                        logger.removeHandler(handler)
+                        handler.close()
         self.tmp.cleanup()
 
     def test_01_02_environment_runtime_and_missing_dependencies(self) -> None:
@@ -405,9 +419,12 @@ class SmartVoucherV61SetupAndResilienceTests(unittest.TestCase):
 
         # Kịch bản 16: SecurityService báo SecurityStorageError rõ ràng khi cả Keyring & DPAPI thất bại
         sec = SecurityService(self.data_dir)
-        with patch.object(sec, "_save_vault", side_effect=SecurityStorageError("DPAPI blocked")):
+        with patch("keyring.set_password", side_effect=RuntimeError("Keyring blocked")), patch.object(
+            sec, "_save_vault", side_effect=SecurityStorageError("DPAPI blocked")
+        ) as save_vault:
             with self.assertRaises(SecurityStorageError):
                 sec.set_secret("gemini_api_key", "AIzaMustFailSafely123456789")
+            save_vault.assert_called()
 
         # Kịch bản 17: notification_pipeline enqueue sync_queue dùng content_hash hợp lệ
         self.ctx.settings_repo.set_many({"ai_enabled": False, "firebase_enabled": True, "firebase_auto_sync": True})
